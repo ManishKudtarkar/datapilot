@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+
+  # ─── FastAPI Backend ──────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: datapilot_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    volumes:
+      - ../uploads:/app/uploads
+      - ../reports:/app/reports
+      - ../datasets:/app/datasets
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - datapilot_network
+
+  # ─── PostgreSQL ───────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: datapilot_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: datapilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - datapilot_network
+
+volumes:
+  postgres_data:
+
+networks:
+  datapilot_network:
+    driver: bridge
